@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Continuity — Electronics Troubleshooting Bench</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #1B2422;
+    --panel: #222E2A;
+    --panel-raised: #283530;
+    --line: #384942;
+    --copper: #C97C4B;
+    --copper-dim: #8C5B39;
+    --phosphor: #6EE7B7;
+    --amber: #F0A94E;
+    --text: #EAF2ED;
+    --muted: #93A69C;
+    --danger: #E2685A;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+  }
+  .trace-bg{
+    position: fixed; inset: 0;
+    pointer-events: none;
+    opacity: 0.14;
+    z-index: 0;
+  }
+  .wrap{
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 28px 20px 80px;
+  }
+  header{
+    display:flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 16px;
+    margin-bottom: 28px;
+  }
+  .brand{
+    display:flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .brand-mark{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .brand-dot{
+    width:10px; height:10px; border-radius:50%;
+    background: var(--phosphor);
+    box-shadow: 0 0 8px var(--phosphor);
+  }
+  .brand h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    margin:0;
+    letter-spacing: 0.5px;
+  }
+  .brand p{
+    margin:0;
+    font-size: 12px;
+    color: var(--muted);
+    font-family:'JetBrains Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+  .readout{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--copper);
+    text-align:right;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  .readout .step-num{
+    font-size: 20px;
+    color: var(--phosphor);
+    display:block;
+    text-align:right;
+  }
+
+  .panel{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--copper);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin: 0 0 6px;
+  }
+  h2{
+    font-family:'Space Grotesk', sans-serif;
+    font-size: 20px;
+    margin: 0 0 16px;
+    font-weight: 600;
+  }
+
+  .cat-grid{
+    display:grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 480px){ .cat-grid{ grid-template-columns: 1fr; } }
+  .cat-btn{
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 16px;
+    text-align: left;
+    color: var(--text);
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.15s ease, transform 0.1s ease;
+  }
+  .cat-btn:hover{ border-color: var(--copper); transform: translateY(-1px); }
+  .cat-btn .cat-icon{ font-size: 20px; margin-bottom: 8px; display:block; }
+  .cat-btn .cat-name{ font-weight: 600; font-size: 14px; }
+  .cat-btn .cat-sub{ font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  label{
+    display:block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-family:'JetBrains Mono', monospace;
+    letter-spacing: 0.3px;
+  }
+  textarea, select, input[type=text]{
+    width: 100%;
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    color: var(--text);
+    padding: 11px 12px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    margin-bottom: 16px;
+    resize: vertical;
+  }
+  textarea:focus, select:focus, input:focus{
+    outline: none;
+    border-color: var(--copper);
+  }
+  .field-row{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 480px){ .field-row{ grid-template-columns: 1fr; } }
+
+  .btn{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 11px 22px;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary{
+    background: var(--copper);
+    color: #1B2422;
+  }
+  .btn-primary:hover{ background: #d68a5a; }
+  .btn-primary:disabled{ background: var(--copper-dim); cursor: not-allowed; }
+  .btn-ghost{
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+  .btn-ghost:hover{ color: var(--text); border-color: var(--muted); }
+  .btn-row{ display:flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+
+  .safety-strip{
+    display:flex;
+    gap: 10px;
+    align-items:flex-start;
+    background: rgba(240,169,78,0.08);
+    border: 1px solid rgba(240,169,78,0.35);
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-size: 12.5px;
+    color: #F3CE9B;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+  .safety-strip b{ color: var(--amber); }
+
+  /* Loading state */
+  .scan-line{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--phosphor);
+    display:flex;
+    align-items:center;
+    gap: 10px;
+  }
+  .pulse{
+    width: 8px; height: 8px; border-radius:50%;
+    background: var(--phosphor);
+    animation: pulse 1.1s infinite ease-in-out;
+  }
+  @keyframes pulse{
+    0%,100%{ opacity: 0.3; transform: scale(0.85); }
+    50%{ opacity: 1; transform: scale(1.1); }
+  }
+
+  /* Results: trace checklist */
+  .summary{
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--text);
+    margin-bottom: 22px;
+  }
+  .trace-list{
+    list-style: none;
+    margin: 0 0 24px;
+    padding: 0;
+    position: relative;
+  }
+  .trace-item{
+    position: relative;
+    padding: 0 0 22px 30px;
+  }
+  .trace-item:last-child{ padding-bottom: 0; }
+  .trace-item::before{
+    content:'';
+    position:absolute;
+    left: 5px; top: 4px;
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    border: 2px solid var(--copper-dim);
+    background: var(--panel);
+    transition: all 0.15s ease;
+  }
+  .trace-item.checked::before{
+    border-color: var(--phosphor);
+    background: var(--phosphor);
+    box-shadow: 0 0 8px var(--phosphor);
+  }
+  .trace-item::after{
+    content:'';
+    position:absolute;
+    left: 10px; top: 15px; bottom: -22px;
+    width: 1px;
+    background: var(--line);
+  }
+  .trace-item:last-child::after{ display:none; }
+  .trace-item.checked::after{ background: var(--phosphor); opacity: 0.4; }
+  .trace-check-btn{
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: block;
+    width: 100%;
+    text-align: left;
+    color: inherit;
+    font-family: inherit;
+  }
+  .trace-step-text{
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .trace-item.checked .trace-step-text{
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-color: var(--line);
+  }
+  .trace-note{
+    font-size: 12px;
+    color: var(--amber);
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .cause-card{
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .cause-head{
+    display:flex;
+    justify-content: space-between;
+    align-items:center;
+    margin-bottom: 4px;
+  }
+  .cause-name{ font-weight: 600; font-size: 14px; }
+  .confidence{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+  .confidence.high{ background: rgba(110,231,183,0.15); color: var(--phosphor); }
+  .confidence.medium{ background: rgba(240,169,78,0.15); color: var(--amber); }
+  .confidence.low{ background: rgba(147,166,156,0.15); color: var(--muted); }
+  .cause-explain{ font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  .escalate-box{
+    background: rgba(226,104,90,0.1);
+    border: 1px solid rgba(226,104,90,0.4);
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-top: 20px;
+    font-size: 13.5px;
+    color: #F5AFA6;
+    line-height: 1.55;
+  }
+  .escalate-box b{ color: var(--danger); }
+
+  .error-box{
+    background: rgba(226,104,90,0.1);
+    border: 1px solid rgba(226,104,90,0.4);
+    border-radius: 6px;
+    padding: 14px 16px;
+    font-size: 13.5px;
+    color: #F5AFA6;
+  }
+
+  .reset-link{
+    display:block;
+    text-align:center;
+    margin-top: 8px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .reset-link:hover{ color: var(--text); }
+</style>
+</head>
+<body>
+
+<svg class="trace-bg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <defs>
+    <pattern id="traces" width="140" height="140" patternUnits="userSpaceOnUse">
+      <path d="M0 70 H50 V20 H140" stroke="#C97C4B" stroke-width="1" fill="none"/>
+      <path d="M70 0 V50 H120 V140" stroke="#C97C4B" stroke-width="1" fill="none"/>
+      <circle cx="50" cy="20" r="3" fill="#C97C4B"/>
+      <circle cx="120" cy="50" r="3" fill="#C97C4B"/>
+      <circle cx="0" cy="70" r="2.5" fill="#C97C4B"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#traces)"/>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="brand-mark">
+        <span class="brand-dot"></span>
+        <h1>CONTINUITY</h1>
+      </div>
+      <p>GUIDED ELECTRONICS TROUBLESHOOTING</p>
+    </div>
+    <div class="readout" id="stepReadout">
+      STEP<span class="step-num" id="stepNum">01</span>/ 03
+    </div>
+  </header>
+
+  <div class="safety-strip">
+    <span>⚠</span>
+    <div><b>Before you start:</b> unplug the device before opening it, and never probe inside anything plugged into mains power. This tool gives general diagnostic guidance, not a substitute for a qualified technician — especially for gas appliances, mains wiring, or anything involving stored capacitor charge.</div>
+  </div>
+
+  <div id="app"></div>
+</div>
+
+<script>
+const CATEGORIES = [
+  { id: 'appliance', icon: '🔌', name: 'Home Appliance', sub: 'Fridge, washer, microwave...' },
+  { id: 'computer', icon: '💻', name: 'Computer / Peripheral', sub: 'Laptop, PC, monitor, printer...' },
+  { id: 'audiovideo', icon: '🔊', name: 'Audio / Video', sub: 'TV, speaker, receiver...' },
+  { id: 'powertool', icon: '🔧', name: 'Power Tool / Battery', sub: 'Drill, charger, battery pack...' },
+  { id: 'circuit', icon: '🧩', name: 'Circuit / DIY Project', sub: 'PCB, breadboard, sensor...' },
+  { id: 'other', icon: '📟', name: 'Something Else', sub: "I'll describe it" },
+];
+
+const state = {
+  step: 1,
+  category: null,
+  categoryLabel: '',
+  symptom: '',
+  deviceAge: '',
+  sinceWhen: '',
+  loading: false,
+  error: null,
+  result: null,
+  checked: new Set(),
+};
+
+const app = document.getElementById('app');
+const stepNum = document.getElementById('stepNum');
+
+function render(){
+  stepNum.textContent = String(Math.min(state.step, 3)).padStart(2,'0');
+  app.innerHTML = '';
+  if (state.step === 1) app.appendChild(renderStep1());
+  else if (state.step === 2) app.appendChild(renderStep2());
+  else if (state.loading) app.appendChild(renderLoading());
+  else if (state.error) app.appendChild(renderError());
+  else if (state.result) app.appendChild(renderResults());
+}
+
+function renderStep1(){
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+  panel.innerHTML = `
+    <p class="eyebrow">Step 1</p>
+    <h2>What are you troubleshooting?</h2>
+    <div class="cat-grid" id="catGrid"></div>
+  `;
+  const grid = panel.querySelector('#catGrid');
+  CATEGORIES.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn';
+    btn.innerHTML = `<span class="cat-icon">${c.icon}</span><span class="cat-name">${c.name}</span><div class="cat-sub">${c.sub}</div>`;
+    btn.onclick = () => {
+      state.category = c.id;
+      state.categoryLabel = c.name;
+      state.step = 2;
+      render();
+    };
+    grid.appendChild(btn);
+  });
+  return panel;
+}
+
+function renderStep2(){
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+  panel.innerHTML = `
+    <p class="eyebrow">Step 2 · ${state.categoryLabel}</p>
+    <h2>Describe what's happening</h2>
+    <label for="symptom">Symptom (be as specific as you can)</label>
+    <textarea id="symptom" rows="4" placeholder="e.g. The unit powers on but the display stays blank, and there's a faint clicking sound every few seconds.">${state.symptom}</textarea>
+    <div class="field-row">
+      <div>
+        <label for="age">Device age (roughly)</label>
+        <select id="age">
+          <option value="">Not sure</option>
+          <option value="< 1 year">Less than 1 year</option>
+          <option value="1-3 years">1–3 years</option>
+          <option value="3-7 years">3–7 years</option>
+          <option value="7+ years">7+ years</option>
+        </select>
+      </div>
+      <div>
+        <label for="since">When did it start?</label>
+        <select id="since">
+          <option value="">Not sure</option>
+          <option value="Suddenly, out of nowhere">Suddenly, out of nowhere</option>
+          <option value="Gradually got worse">Gradually got worse</option>
+          <option value="Right after a power surge/storm">Right after a power surge/storm</option>
+          <option value="Right after it got wet/dropped">Right after it got wet or was dropped</option>
+          <option value="After a repair or part swap">After a repair or part swap</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="backBtn">Back</button>
+      <button class="btn btn-primary" id="diagnoseBtn">Run diagnosis</button>
+    </div>
+  `;
+  panel.querySelector('#symptom').oninput = e => state.symptom = e.target.value;
+  panel.querySelector('#age').onchange = e => state.deviceAge = e.target.value;
+  panel.querySelector('#since').onchange = e => state.sinceWhen = e.target.value;
+  panel.querySelector('#backBtn').onclick = () => { state.step = 1; render(); };
+  panel.querySelector('#diagnoseBtn').onclick = () => runDiagnosis();
+  return panel;
+}
+
+function renderLoading(){
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+  panel.innerHTML = `
+    <p class="eyebrow">Step 3</p>
+    <h2>Running diagnosis</h2>
+    <div class="scan-line"><span class="pulse"></span> Checking symptom patterns against common failure modes...</div>
+  `;
+  return panel;
+}
+
+function renderError(){
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+  panel.innerHTML = `
+    <p class="eyebrow">Step 3</p>
+    <h2>Something went wrong</h2>
+    <div class="error-box">${escapeHtml(state.error)}</div>
+    <div class="btn-row" style="margin-top:16px;">
+      <button class="btn btn-ghost" id="backBtn">Back</button>
+      <button class="btn btn-primary" id="retryBtn">Try again</button>
+    </div>
+  `;
+  panel.querySelector('#backBtn').onclick = () => { state.step = 2; state.error = null; render(); };
+  panel.querySelector('#retryBtn').onclick = () => runDiagnosis();
+  return panel;
+}
+
+function renderResults(){
+  const r = state.result;
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+
+  let causesHtml = (r.likelyCauses || []).map(c => `
+    <div class="cause-card">
+      <div class="cause-head">
+        <span class="cause-name">${escapeHtml(c.cause)}</span>
+        <span class="confidence ${c.confidence || 'medium'}">${c.confidence || 'medium'}</span>
+      </div>
+      <div class="cause-explain">${escapeHtml(c.explanation)}</div>
+    </div>
+  `).join('');
+
+  let checksHtml = (r.checks || []).map((c, i) => `
+    <li class="trace-item" data-idx="${i}">
+      <button class="trace-check-btn">
+        <div class="trace-step-text">${escapeHtml(c.step)}</div>
+        ${c.safety_note ? `<div class="trace-note">⚠ ${escapeHtml(c.safety_note)}</div>` : ''}
+      </button>
+    </li>
+  `).join('');
+
+  let escalateHtml = r.escalate ? `
+    <div class="escalate-box">
+      <b>Call a professional for this one.</b> ${escapeHtml(r.escalate_reason || '')}
+    </div>
+  ` : '';
+
+  let safetyHtml = (r.safetyWarnings && r.safetyWarnings.length) ? `
+    <div class="safety-strip" style="margin-top:20px; margin-bottom:0;">
+      <span>⚠</span>
+      <div>${r.safetyWarnings.map(escapeHtml).join('<br>')}</div>
+    </div>
+  ` : '';
+
+  panel.innerHTML = `
+    <p class="eyebrow">Diagnosis</p>
+    <h2>${escapeHtml(state.categoryLabel)}</h2>
+    <div class="summary">${escapeHtml(r.summary || '')}</div>
+    ${causesHtml ? `<p class="eyebrow" style="margin-top:8px;">Likely causes</p>${causesHtml}` : ''}
+    ${checksHtml ? `<p class="eyebrow" style="margin-top:20px;">Checks to try, in order</p><ul class="trace-list">${checksHtml}</ul>` : ''}
+    ${escalateHtml}
+    ${safetyHtml}
+    <div class="reset-link" id="resetLink">Start a new diagnosis</div>
+  `;
+
+  panel.querySelectorAll('.trace-item').forEach(item => {
+    item.querySelector('.trace-check-btn').onclick = () => {
+      const idx = item.dataset.idx;
+      if (state.checked.has(idx)) state.checked.delete(idx);
+      else state.checked.add(idx);
+      item.classList.toggle('checked');
+    };
+  });
+  panel.querySelector('#resetLink').onclick = () => {
+    state.step = 1; state.category = null; state.categoryLabel = '';
+    state.symptom = ''; state.deviceAge = ''; state.sinceWhen = '';
+    state.result = null; state.error = null; state.checked = new Set();
+    render();
+  };
+
+  return panel;
+}
+
+function escapeHtml(str){
+  if (typeof str !== 'string') return '';
+  return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+async function runDiagnosis(){
+  if (!state.symptom.trim()){
+    alert('Add a description of the symptom so the diagnosis has something to work with.');
+    return;
+  }
+  state.step = 3;
+  state.loading = true;
+  state.error = null;
+  render();
+
+  const systemPrompt = `You are an electronics troubleshooting assistant embedded in a diagnostic tool called Continuity. Given a device category and a described symptom, produce a structured diagnosis.
+
+Rules:
+- Only ever suggest checks that are safe for a layperson to perform on an UNPLUGGED, powered-off device (visual inspection, cleaning, reseating cables/batteries, checking fuses/outlets, listening/smelling for obvious signs, checking settings/software).
+- NEVER give instructions to open a device while it is plugged in, probe live mains circuits, discharge capacitors, work on gas lines, or touch anything requiring an electrician/gas technician's license. Set "escalate": true with a clear "escalate_reason" whenever the symptom suggests mains wiring faults, burning smell with visible damage, gas appliances, water plus power together, swollen/leaking batteries, or anything else unsafe for DIY handling.
+- Keep it grounded in the specific symptom described; do not pad with generic filler.
+- Respond ONLY with minified JSON, no markdown fences, no commentary, matching exactly this shape:
+{"summary":"1-2 sentence plain-language read on what's likely going on","likelyCauses":[{"cause":"short name","explanation":"1-2 sentences","confidence":"high|medium|low"}],"checks":[{"step":"one safe, concrete action the user can take, in order","safety_note":"optional short warning, omit key if none"}],"escalate":true|false,"escalate_reason":"required if escalate is true, else omit key","safetyWarnings":["short standalone safety reminders relevant to this specific case"]}
+Provide 2-4 likelyCauses and 3-6 checks, ordered from easiest/safest to more involved.`;
+
+  const userPrompt = `Device category: ${state.categoryLabel}
+Device age: ${state.deviceAge || 'not specified'}
+Onset: ${state.sinceWhen || 'not specified'}
+Symptom description: ${state.symptom}`;
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: "user", content: userPrompt }]
+      })
+    });
+
+    if (!response.ok) throw new Error('The diagnostic service returned an error (' + response.status + ').');
+    const data = await response.json();
+    const textBlock = (data.content || []).find(b => b.type === 'text');
+    if (!textBlock) throw new Error('No diagnosis text came back — try again.');
+
+    let clean = textBlock.text.trim().replace(/^```json/i, '').replace(/^```/, '').replace(/```$/, '').trim();
+    const parsed = JSON.parse(clean);
+
+    state.result = parsed;
+    state.loading = false;
+    state.step = 3;
+    render();
+  } catch (err) {
+    state.loading = false;
+    state.error = err.message || 'Something went wrong while diagnosing. Try again.';
+    render();
+  }
+}
+
+render();
+</script>
+</body>
+</html>
